@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light">
+<meta name="theme-color" content="#e9e4d8">
 <title>法華經每日小語</title>
 <meta name="claude:search" content="一張每日日曆卡片，正面是當天的陽曆日期、星期、農曆日期、二十四節氣與一小段《法華經》經文。點擊卡片會翻面，背面是經文的白話釋義與一幅水墨風插畫。可前後翻看其他日子，像一本可撕的佛經日曆。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,11 +17,11 @@
    PICTURE: 卡片本身；背面上為白話，下為 canvas 程式繪製的水墨小品（暈染遠山、雲霧、皴筆、松、舟、蓮、人物）
    COLOUR and TYPE: 宣紙白、墨黑、淡墨灰，朱砂印章為唯一亮色；Noto Serif TC 為經文與大數字，霞鶩文楷為白話
    LAYOUT: 單張卡片置中，上下為日期導覽；窄螢幕卡片隨寬縮放 */
-:root{color-scheme:light dark;
- --bg:light-dark(#e9e4d8,#16150f);--paper:light-dark(#faf7ef,#24221b);--ink:light-dark(#1d1b16,#ece6d6);
- --mute:light-dark(#6d675a,#a59e8b);--line:light-dark(#d9d1bd,#3d392e);--seal:light-dark(#b3261e,#d0453a);
- --wash:light-dark(#1d1b16,#ece6d6)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;
+ --bg:#e9e4d8;--paper:#faf7ef;--ink:#1d1b16;
+ --mute:#6d675a;--line:#d9d1bd;--seal:#b3261e;
+ --wash:#1d1b16}
+html,body{background:var(--bg);color:var(--ink)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.6 "LXGW WenKai TC","Noto Serif TC",serif;overflow-x:clip;
  display:flex;flex-direction:column;align-items:center;padding:clamp(16px,3vw,40px) 16px 32px;gap:18px}
@@ -239,7 +242,7 @@ document.addEventListener("keydown",e=>{if(e.target.tagName==="BUTTON")return;if
 let sx=null;card.addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});
 card.addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>60){e.preventDefault();go(off+(dx<0?1:-1))}});
 new ResizeObserver(draw).observe($("cv"));new ResizeObserver(fit).observe($("st").parentElement);if(document.fonts)document.fonts.ready.then(draw);
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 render();
 fetch("data.json").then(r=>r.ok?r.json():Promise.reject()).then(j=>{const L=(Array.isArray(j)?j:j.entries||[]).filter(x=>x&&x.text);if(!L.length)return;
  S=L.map(x=>({text:String(x.text),chapter:String(x.chapter||""),plain:String(x.plain||""),scene:String(x.ink_scene||""),reflect:String(x.reflect||x.reflection||"")}));
