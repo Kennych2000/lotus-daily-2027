@@ -141,7 +141,11 @@ const CN="〇一二三四五六七八九十";
 function lday(n){if(n===10)return"初十";if(n===20)return"二十";if(n===30)return"三十";
  const p=n<10?"初":n<20?"十":n<30?"廿":"三";return p+CN[n%10]}
 let LF=null;try{LF=new Intl.DateTimeFormat("zh-TW-u-ca-chinese",{timeZone:"UTC",year:"numeric",month:"long",day:"numeric"})}catch(e){}
-function lunar(y,m,d){if(!LF)return null;try{const ps=LF.formatToParts(new Date(Date.UTC(y,m,d,12)));const g=k=>(ps.find(p=>p.type===k)||{}).value;
+/* 內建農曆表（2026/12–2028/1，依香港天文台資料，不依賴瀏覽器曆法）：[該月起始陽曆日, 月名, 農曆年, 起始日] */
+const LT=[["2026-12-01","十月",2026,23],["2026-12-09","十一月",2026,1],["2027-01-08","十二月",2026,1],["2027-02-06","正月",2027,1],["2027-03-08","二月",2027,1],["2027-04-07","三月",2027,1],["2027-05-06","四月",2027,1],["2027-06-05","五月",2027,1],["2027-07-04","六月",2027,1],["2027-08-02","七月",2027,1],["2027-09-01","八月",2027,1],["2027-09-30","九月",2027,1],["2027-10-29","十月",2027,1],["2027-11-28","十一月",2027,1],["2027-12-28","十二月",2027,1],["2028-01-26","正月",2028,1]].map(r=>[Date.UTC(+r[0].slice(0,4),+r[0].slice(5,7)-1,+r[0].slice(8,10)),r[1],r[2],r[3]]);
+function lunarT(y,m,d){const t=Date.UTC(y,m,d);if(t<LT[0][0]||t>=Date.UTC(2028,1,1))return null;let r=LT[0];for(const x of LT){if(x[0]<=t)r=x;else break}
+ const dn=r[3]+Math.round((t-r[0])/864e5),i=((r[2]-4)%60+60)%60;return{mo:r[1],day:lday(dn),gz:G[i%10]+Z[i%12],zd:ZD[i%12]}}
+function lunar(y,m,d){const T=lunarT(y,m,d);if(T)return T;if(!LF)return null;try{const ps=LF.formatToParts(new Date(Date.UTC(y,m,d,12)));const g=k=>(ps.find(p=>p.type===k)||{}).value;
  let mo=g("month")||"";mo=mo.replace("冬月","十一月").replace("臘月","十二月");const dn=+g("day"),ry=+g("relatedYear");
  if(!mo||!dn)return null;const i=((ry-4)%60+60)%60;return{mo,day:lday(dn),gz:G[i%10]+Z[i%12],zd:ZD[i%12]}}catch(e){return null}}
 
@@ -225,7 +229,7 @@ function render(){
  const s=pick(y,m,d);
  $("ym").textContent=`${y} 年 ${m+1} 月`;$("dd").textContent=d;$("wk").textContent="星期"+WK[D.getDay()];
  const L=lunar(y,m,d);$("yn").textContent=L?`${L.gz}年・${L.zd}`:"";
- $("lu").textContent=L?`農曆 ${L.mo}${L.day}`:"農曆（此瀏覽器不支援）";
+ $("lu").textContent=L?`農曆 ${L.mo}${L.day}`:"";
  const T=termInfo(y,m,d);$("tm").innerHTML=T.today?`<i>${T.today}</i><small>今日交節</small>`:`<i>${T.prev}</i><small>第 ${T.k+1} 天・${T.next}還有 ${T.n} 天</small>`;
  const esc=v=>v.replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");const ph=s.text.match(/[^，。；：？！、]+[，。；：？！、]*/g)||[s.text];$("st").innerHTML=ph.map(esc).join("<br>");$("st").dataset.n=ph.length;$("st").dataset.m=Math.max(...ph.map(p=>p.length));fit();$("sr").textContent="《妙法蓮華經・"+s.chapter+"》";
  $("bh").textContent="白話・"+s.chapter;$("bp").textContent=s.plain;$("rp").textContent=s.reflect||"";$("rf").hidden=!s.reflect;cur=s;$("cap").textContent=s.scene||"";$("cap").hidden=!s.scene;draw();
