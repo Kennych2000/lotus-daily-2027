@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>法華經每日小語</title>
+<meta name="claude:search" content="一張每日日曆卡片，正面是當天的陽曆日期、星期、農曆日期、二十四節氣與一小段《法華經》經文。點擊卡片會翻面，背面是經文的白話釋義與一幅水墨風插畫。可前後翻看其他日子，像一本可撕的佛經日曆。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&family=LXGW+WenKai+TC&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 安靜、恭敬，像寺院裡的晨鐘，留白多，字少而重
+   IDEA: 一頁宣紙撕日曆，正面直排經文，背面一方水墨小品
+   PICTURE: 卡片本身；背面上為白話，下為 canvas 程式繪製的水墨小品（暈染遠山、雲霧、皴筆、松、舟、蓮、人物）
+   COLOUR and TYPE: 宣紙白、墨黑、淡墨灰，朱砂印章為唯一亮色；Noto Serif TC 為經文與大數字，霞鶩文楷為白話
+   LAYOUT: 單張卡片置中，上下為日期導覽；窄螢幕卡片隨寬縮放 */
+:root{color-scheme:light dark;
+ --bg:light-dark(#e9e4d8,#16150f);--paper:light-dark(#faf7ef,#24221b);--ink:light-dark(#1d1b16,#ece6d6);
+ --mute:light-dark(#6d675a,#a59e8b);--line:light-dark(#d9d1bd,#3d392e);--seal:light-dark(#b3261e,#d0453a);
+ --wash:light-dark(#1d1b16,#ece6d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.6 "LXGW WenKai TC","Noto Serif TC",serif;overflow-x:clip;
+ display:flex;flex-direction:column;align-items:center;padding:clamp(16px,3vw,40px) 16px 32px;gap:18px}
+header{width:min(400px,100%);display:flex;justify-content:space-between;align-items:baseline}
+header h1{font:600 20px/1.2 "Noto Serif TC",serif;margin:0;letter-spacing:.12em}
+header span{font-size:14px;color:var(--mute)}
+.stage{width:min(400px,100%);aspect-ratio:400/620;perspective:1600px}
+.card{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.7,.2,1);cursor:pointer;outline:none;border-radius:6px}
+.card.flip{transform:rotateY(180deg)}
+.card:focus-visible{box-shadow:0 0 0 3px var(--seal)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--paper);border-radius:6px;
+ box-shadow:0 1px 0 var(--line),0 18px 40px -18px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column}
+.face::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;background-image:var(--grain)}
+.back{transform:rotateY(180deg)}
+/* front */
+.top{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 0;font-size:15px;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:10px;margin:0 0 0}
+.top b{font:600 15px "Noto Serif TC",serif;color:var(--ink)}
+.dayrow{display:grid;grid-template-columns:1fr auto;align-items:end;padding:6px 20px 0}
+.day{font:900 clamp(84px,28vw,120px)/1 "Noto Serif TC",serif;letter-spacing:-.02em}
+.wk{font:600 22px/1.2 "Noto Serif TC",serif;text-align:right;padding-bottom:12px}
+.lunar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 20px 12px;font-size:16px;border-bottom:1px solid var(--line)}
+.term{display:inline-flex;align-items:center;gap:6px;color:var(--seal);font-weight:600}
+.term i{font-style:normal;border:1.5px solid var(--seal);border-radius:3px;padding:0 6px;font:600 15px/1.6 "Noto Serif TC",serif}
+.term small{color:var(--mute);font-weight:400;font-size:14px}
+.sutra{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;padding:14px 18px 8px;position:relative}
+.sutra p{writing-mode:vertical-rl;margin:0;font:400 clamp(19px,5.6vw,23px)/1.9 "Noto Serif TC",serif;letter-spacing:.18em;max-height:100%;text-orientation:mixed}
+.src{display:flex;justify-content:space-between;align-items:center;padding:0 20px 16px;font-size:14px;color:var(--mute)}
+.seal{width:34px;height:34px;border-radius:4px;background:var(--seal);color:var(--paper);display:grid;place-items:center;font:600 13px/1 "Noto Serif TC",serif;writing-mode:vertical-rl;letter-spacing:0;transform:rotate(-4deg)}
+/* back */
+.art{flex:1;min-height:0;position:relative;margin:0 14px;border-top:1px solid var(--line)}
+.rf{margin-top:12px;padding:8px 0 0 12px;border-left:2px solid var(--line)}.rf h3{margin:0 0 2px;font:600 14px/1.4 "Noto Serif TC",serif;color:var(--mute);letter-spacing:.06em}.rf p{font-size:16px;line-height:1.75;color:var(--ink)}
+.cap{margin:0;padding:6px 22px 0;font-size:13px;line-height:1.5;color:var(--mute)}
+.art canvas{position:absolute;inset:0;width:100%;height:100%}
+.plain{flex:none;max-height:56%;padding:20px 22px 14px;overflow:auto}
+.plain h2{font:600 15px/1.4 "Noto Serif TC",serif;color:var(--mute);margin:0 0 6px;letter-spacing:.06em}
+.plain p{margin:0;font-size:17px;line-height:1.8}
+.hint{font-size:13px;color:var(--mute);text-align:center;padding:4px 0 12px;opacity:.7}
+nav{width:min(400px,100%);display:grid;grid-template-columns:44px 1fr 44px;gap:10px;align-items:center}
+nav button{min-height:44px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;font:16px "LXGW WenKai TC",serif;cursor:pointer}
+nav button:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+nav button[disabled]{opacity:.45;cursor:default}
+.note{width:min(400px,100%);font-size:13px;color:var(--mute);line-height:1.6}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>法華經每日小語</h1><span id="hd"></span></header>
+
+<div class="stage">
+ <div class="card" id="card" tabindex="0" role="button" aria-pressed="false" aria-label="點擊翻面，查看白話釋義">
+  <section class="face front">
+   <div class="top"><b id="ym"></b><span id="yn"></span></div>
+   <div class="dayrow"><div class="day" id="dd"></div><div class="wk" id="wk"></div></div>
+   <div class="lunar"><span id="lu"></span><span class="term" id="tm"></span></div>
+   <div class="sutra"><p id="st"></p></div>
+   <div class="src"><span id="sr"></span><span class="seal">妙法</span></div>
+  </section>
+  <section class="face back">
+   <div class="plain"><h2 id="bh"></h2><p id="bp"></p><div class="rf" id="rf" hidden><h3>自我覺察</h3><p id="rp"></p></div></div>
+   <figure class="art"><canvas id="cv" aria-hidden="true"></canvas></figure><p class="cap" id="cap"></p>
+   <div class="hint">輕觸卡片翻回正面</div>
+  </section>
+ </div>
+</div>
+
+<nav aria-label="切換日期">
+ <button id="pv" aria-label="前一天">‹</button>
+ <button id="td">回到今天</button>
+ <button id="nx" aria-label="後一天">›</button>
+</nav>
+<p class="note">原型說明：經文採鳩摩羅什譯本。<span id="cnt">使用內建備份經文。</span>農曆依瀏覽器內建曆法，節氣以東八區（台灣時間）計算。插畫依每日畫面描述以程式即時繪製水墨畫。</p>
+
+<script>
+{
+/* ---------- 經文資料：data.json 第 1 筆對應 2027-01-01，依序每日一則（可加 "date":"YYYY-MM-DD" 指定日期）；讀不到時用內建備份 ---------- */
+const FALLBACK=[
+{t:"諸佛世尊，唯以一大事因緣故，出現於世。",s:"方便品第二",a:"sun",p:"一切佛陀來到這個世間，只為了一件最重要的事：讓每個眾生打開本來就有的智慧，看見自己也能成佛。"},
+{t:"唯佛與佛，乃能究盡諸法實相。",s:"方便品第二",a:"mountain",p:"萬事萬物真正的樣貌深廣無邊，只有圓滿覺悟的人才能徹底看清。我們能做的，是謙虛地一步步走近它。"},
+{t:"十方佛土中，唯有一乘法，無二亦無三，除佛方便說。",s:"方便品第二",a:"path",p:"各種修行法門看似不同，最終都通往同一條成佛之路。分成幾條路來說，只是佛陀為了配合不同人而用的方便。"},
+{t:"若人散亂心，入於塔廟中，一稱南無佛，皆已成佛道。",s:"方便品第二",a:"lamp",p:"即使心還散亂，只要走進佛塔，誠心念一聲「南無佛」，這顆小小的善種就已經種下，終會開花結果。"},
+{t:"諸法從本來，常自寂滅相。佛子行道已，來世得作佛。",s:"方便品第二",a:"moon",p:"萬物本來就是寧靜清淨的。只要依著正道一步步實踐，將來必定能成就佛果。"},
+{t:"是法住法位，世間相常住。",s:"方便品第二",a:"mountain",p:"每一樣事物都安住在它應有的位置。日常生活裡的種種現象，本身就顯現著真理，不必向外另求。"},
+{t:"三界無安，猶如火宅，眾苦充滿，甚可怖畏。",s:"譬喻品第三",a:"fire",p:"這個世界並不安穩，就像一棟著火的房子，處處充滿苦惱。看清這一點，才會生起走出來的心。"},
+{t:"今此三界，皆是我有，其中眾生，悉是吾子。",s:"譬喻品第三",a:"sun",p:"佛陀把世間一切眾生都看作自己的孩子，用父母般的慈心守護每一個人，沒有一個被遺漏。"},
+{t:"今日乃知真是佛子，從佛口生，從法化生，得佛法分。",s:"譬喻品第三",a:"lotus",p:"舍利弗終於明白：自己是佛的孩子，從佛的教導中重生，也一樣擁有成佛的權利。這份領悟屬於每一個人。"},
+{t:"佛平等說，如一味雨，隨眾生性，所受不同。",s:"藥草喻品第五",a:"rain",p:"佛陀的教法像同一場雨，平等地落在大樹小草上。每株草木依自己的根器吸收，各自長成不同的樣子。"},
+{t:"譬如大雲，起於世間，遍覆一切。",s:"藥草喻品第五",a:"rain",p:"佛的慈悲像一片廣大的雲，覆蓋整個世界，沒有一處被遺忘，沒有一人在它的庇蔭之外。"},
+{t:"汝等去來，寶處在近。向者大城，我所化作，為止息耳。",s:"化城喻品第七",a:"city",p:"導師對疲倦的旅人說：剛才那座城是我變化出來讓你們休息的。真正的寶藏就在前方不遠，打起精神繼續走吧。"},
+{t:"以無價寶珠，繫汝衣裏，今故現在。",s:"五百弟子受記品第八",a:"pearl",p:"朋友早已把無價寶珠縫在你的衣服裡，至今仍在。我們本有的佛性從未失去，只是自己還沒發現。"},
+{t:"大慈悲為室，柔和忍辱衣，諸法空為座，處此為說法。",s:"法師品第十",a:"lotus",p:"以慈悲為居所，以柔和忍耐為衣裳，以看透一切皆空為座位。安住在這三者之中，才能好好為人說法。"},
+{t:"常好坐禪，在於閑處，修攝其心。",s:"安樂行品第十四",a:"mountain",p:"常常喜歡在安靜的地方靜坐，把向外奔散的心慢慢收回來。心安了，日子就安樂。"},
+{t:"善學菩薩道，不染世間法，如蓮華在水。",s:"從地涌出品第十五",a:"lotus",p:"好好學習菩薩的道路，身在世間做事，卻不被世間的污濁沾染，就像蓮花長在水中，花卻潔淨。"},
+{t:"為度眾生故，方便現涅槃，而實不滅度，常住此說法。",s:"如來壽量品第十六",a:"moon",p:"佛陀為了讓眾生珍惜佛法，示現入滅；其實佛從未真正離開，一直都在這裡為我們說法。"},
+{t:"每自作是意：以何令眾生，得入無上道，速成就佛身。",s:"如來壽量品第十六",a:"path",p:"佛陀心中時時刻刻想著同一件事：要用什麼方法，才能讓眾生走上最高的道路，早日成佛。"},
+{t:"諸所說法，隨其義趣，皆與實相不相違背。",s:"法師功德品第十九",a:"sun",p:"心清淨的人所說的一切話，不論談的是什麼，都順應著真理，與實相不相違背。"},
+{t:"我深敬汝等，不敢輕慢。所以者何？汝等皆行菩薩道，當得作佛。",s:"常不輕菩薩品第二十",a:"path",p:"常不輕菩薩對每個人都說：我深深尊敬你，不敢輕視你，因為你正走在菩薩道上，將來一定會成佛。"},
+{t:"如渡得船，如病得醫，如暗得燈，如貧得寶。",s:"藥王菩薩本事品第二十三",a:"boat",p:"遇見這部經，就像渡河時找到船，生病時遇到醫生，黑暗中得到明燈，貧困時得到寶藏。"},
+{t:"此經能救一切眾生者，此經能令一切眾生離諸苦惱。",s:"藥王菩薩本事品第二十三",a:"lamp",p:"這部經能救度一切眾生，能讓所有眾生遠離種種苦惱。"},
+{t:"慈眼視眾生，福聚海無量，是故應頂禮。",s:"觀世音菩薩普門品第二十五",a:"boat",p:"觀世音菩薩用慈悲的眼睛看著一切眾生，福德像大海一樣無量，所以我們應當恭敬禮拜。"},
+{t:"悲體戒雷震，慈意妙大雲，澍甘露法雨，滅除煩惱燄。",s:"觀世音菩薩普門品第二十五",a:"rain",p:"菩薩的悲心如雷聲震動，慈心如廣大的雲，降下甘露般的法雨，澆熄我們心中煩惱的火焰。"},
+{t:"妙音觀世音，梵音海潮音，勝彼世間音，是故須常念。",s:"觀世音菩薩普門品第二十五",a:"boat",p:"觀世音菩薩的聲音美妙清淨，像海潮一樣準時而有力，勝過世間一切聲音，所以應當時常憶念。"},
+{t:"今佛放光明，助發實相義。",s:"序品第一",a:"sun",p:"佛陀放出光明，照亮一切，是為了幫助大眾領悟萬法真實的樣貌。"}
+];
+
+/* ---------- 曆法 ---------- */
+const WK="日一二三四五六",TN=["春分","清明","穀雨","立夏","小滿","芒種","夏至","小暑","大暑","立秋","處暑","白露","秋分","寒露","霜降","立冬","小雪","大雪","冬至","小寒","大寒","立春","雨水","驚蟄"];
+const ZD=["鼠","牛","虎","兔","龍","蛇","馬","羊","猴","雞","狗","豬"],G="甲乙丙丁戊己庚辛壬癸",Z="子丑寅卯辰巳午未申酉戌亥";
+function sunLon(ms){const jd=ms/864e5+2440587.5+69/86400,T=(jd-2451545)/36525,r=Math.PI/180;
+ const L0=280.46646+36000.76983*T+.0003032*T*T,M=357.52911+35999.05029*T-.0001537*T*T;
+ const C=(1.914602-.004817*T-.000014*T*T)*Math.sin(M*r)+(.019993-.000101*T)*Math.sin(2*M*r)+.000289*Math.sin(3*M*r);
+ const l=L0+C-.00569-.00478*Math.sin((125.04-1934.136*T)*r);return((l%360)+360)%360}
+/* 以東八區判定某日是否交節 */
+function termOn(y,m,d){const s=Date.UTC(y,m,d)-288e5,a=Math.floor(sunLon(s)/15),b=Math.floor(sunLon(s+864e5)/15);return a!==b?TN[b%24]:null}
+function termInfo(y,m,d){const t=termOn(y,m,d);if(t)return{today:t};
+ let k=1,prev,next;while(!(prev=termOn(y,m,d-k)))k++;let n=1;while(!(next=termOn(y,m,d+n)))n++;return{prev,k,next,n}}
+const CN="〇一二三四五六七八九十";
+function lday(n){if(n===10)return"初十";if(n===20)return"二十";if(n===30)return"三十";
+ const p=n<10?"初":n<20?"十":n<30?"廿":"三";return p+CN[n%10]}
+let LF=null;try{LF=new Intl.DateTimeFormat("zh-TW-u-ca-chinese",{timeZone:"UTC",year:"numeric",month:"long",day:"numeric"})}catch(e){}
+function lunar(y,m,d){if(!LF)return null;try{const ps=LF.formatToParts(new Date(Date.UTC(y,m,d,12)));const g=k=>(ps.find(p=>p.type===k)||{}).value;
+ let mo=g("month")||"";mo=mo.replace("冬月","十一月").replace("臘月","十二月");const dn=+g("day"),ry=+g("relatedYear");
+ if(!mo||!dn)return null;const i=((ry-4)%60+60)%60;return{mo,day:lday(dn),gz:G[i%10]+Z[i%12],zd:ZD[i%12]}}catch(e){return null}}
+
+/* ---------- 水墨插畫（canvas 程式繪製：遠山暈染、雲霧、皴筆、點苔，依畫面描述組合主題） ---------- */
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return((s>>>0)%1e6)/1e6}}
+function hash(t){let h=2166136261;for(const c of t)h=Math.imul(h^c.codePointAt(0),16777619);return h>>>0}
+function col(n,fb){try{const e=document.createElement("i");e.style.cssText="position:absolute;visibility:hidden;color:var("+n+")";document.body.appendChild(e);
+ const c=getComputedStyle(e).color;e.remove();const m=c.match(/[\d.]+/g);if(m&&m.length>=3&&!/color\(/.test(c))return m.slice(0,3).map(Number);
+ if(m&&/srgb/.test(c))return m.slice(0,3).map(v=>Math.round(+v*255))}catch(e){}return fb}
+function paint(cv,scene,key){
+ const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;const dpr=Math.min(2,window.devicePixelRatio||1);
+ cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ const R=rng(hash(key)),ink=col("--wash",[29,27,22]),pap=col("--paper",[250,247,239]);
+ const I=a=>`rgba(${ink},${a})`,P=a=>`rgba(${pap},${a})`,Rd=a=>I(a*.5),has=w=>w.split("|").some(k=>scene.includes(k));
+ const dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ /* 毛筆：沿點列畫漸細、帶飛白的筆觸 */
+ function brush(pts,w,a){for(let i=0;i<pts.length-1;i++){const[x0,y0]=pts[i],[x1,y1]=pts[i+1],n=Math.max(2,Math.hypot(x1-x0,y1-y0)/1.2);
+  for(let j=0;j<n;j++){const t=j/n,u=(i+t)/(pts.length-1),r=w*(0.35+Math.sin(Math.PI*Math.min(1,u*1.3))*0.65)*(0.8+R()*0.4);
+   if(R()<0.06)continue;dot(x0+(x1-x0)*t+(R()-.5)*.8,y0+(y1-y0)*t+(R()-.5)*.8,r,I(a*(0.6+R()*0.4)))}}}
+ function curve(x,y,len,ang,bend,steps){const p=[];for(let i=0;i<=steps;i++){p.push([x,y]);ang+=bend*(R()-.3);x+=Math.cos(ang)*len/steps;y+=Math.sin(ang)*len/steps}return p}
+ function ridge(base,amp,rough){let pts=[[0,base],[W,base+(R()-.5)*amp]];for(let d=0,a=amp;d<7;d++,a*=rough){const n=[];
+  for(let i=0;i<pts.length-1;i++){n.push(pts[i]);n.push([(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2+(R()-.6)*a])}n.push(pts.at(-1));pts=n}return pts}
+ function mountain(base,amp,a,blur,depth){const p=ridge(base,amp,.55);g.save();g.filter=`blur(${blur}px)`;
+  const gr=g.createLinearGradient(0,base-amp,0,base+depth);gr.addColorStop(0,I(a));gr.addColorStop(.45,I(a*.45));gr.addColorStop(1,I(0));
+  g.fillStyle=gr;g.beginPath();g.moveTo(0,H);p.forEach(q=>g.lineTo(q[0],q[1]));g.lineTo(W,H);g.fill();g.restore();
+  /* 山脊皴擦 */for(let i=0;i<p.length;i+=2){if(R()<.5)continue;const[x,y]=p[i];brush(curve(x,y+1,6+R()*14,Math.PI/2+(R()-.5)*1.2,.4,4),.6+R()*.7,a*.9)}
+  return p}
+ function mist(y,h,a){g.save();g.filter=`blur(${h*.6}px)`;g.fillStyle=P(a);g.beginPath();g.ellipse(W*(.3+R()*.4),y,W*.7,h,0,0,7);g.fill();g.restore()}
+ function pine(x,y,s){const t=curve(x,y,60*s,-Math.PI/2+(R()-.5)*.4,.25,10);brush(t,2.4*s,.85);
+  for(let i=3;i<t.length;i+=2){const[bx,by]=t[i],dir=R()<.5?-1:1;const b=curve(bx,by,(18+R()*16)*s,dir>0?-.25:Math.PI+.25,.2,5);brush(b,1.1*s,.7);
+   const[ex,ey]=b.at(-1);for(let k=0;k<26;k++){const ax=ex+(R()-.5)*22*s,ay=ey+(R()-.6)*9*s;brush([[ax,ay],[ax+(R()-.5)*7*s,ay-2*s]],1.1*s,.55)}}}
+ function figure(x,y,s,seat){dot(x,y-14*s,2.6*s,I(.9));brush([[x,y-11*s],[x-5*s,y+(seat?0:4)*s],[x+6*s,y+(seat?0:4)*s],[x,y-11*s]],2.2*s,.8);
+  if(!seat)brush([[x-1*s,y+4*s],[x-3*s,y+11*s]],1*s,.7)}
+ function water(y0,n){for(let i=0;i<n;i++){const y=y0+i*(H-y0)/n+R()*4,x=R()*W*.8;brush([[x,y],[x+12+R()*30,y-1],[x+30+R()*40,y+.5]],.5,.35)}}
+ function roof(x,y,s,a){brush([[x-24*s,y+4*s],[x-10*s,y-2*s],[x+10*s,y-2*s],[x+24*s,y+4*s]],1.8*s,a);g.fillStyle=I(a*.35);g.fillRect(x-14*s,y,28*s,12*s)}
+ const horizon=H*(.42+R()*.12);
+ /* 天空：雲雨時加濃墨雲 */
+ if(has("雨|雲|雷")){g.save();g.filter="blur(14px)";for(let i=0;i<6;i++){g.fillStyle=I(.12+R()*.12);g.beginPath();g.ellipse(R()*W,H*.12+R()*H*.18,W*.25+R()*W*.2,18+R()*22,0,0,7);g.fill()}g.restore()}
+ if(has("月|夜")){const mx=W*(.62+R()*.2),my=H*.2;g.save();g.filter="blur(18px)";g.fillStyle=I(.14);g.fillRect(0,0,W,H*.5);g.restore();g.save();g.filter="blur(1px)";dot(mx,my,H*.08,P(1));g.restore()}
+ if(has("日|曦|晨|光|朝")){g.save();g.filter="blur(6px)";dot(W*(.66+R()*.16),H*.2,H*.07,Rd(.55));g.restore()}
+ /* 遠中近三層山 */
+ mountain(horizon-H*.1,H*.28,.18,3,H*.5);mist(horizon+H*.02,H*.06,.9);
+ if(!has("海|河|水|舟|船|蓮|池")){mountain(horizon+H*.12,H*.22,.42,1.2,H*.45);mist(horizon+H*.24,H*.05,.85)}
+ else water(horizon+H*.1,16);
+ if(has("火宅|焚|火")&&!has("燈火|燈")){roof(W*.5,horizon+H*.2,1.6,.85);g.save();g.filter="blur(10px)";for(let i=0;i<5;i++)dot(W*(.38+R()*.24),horizon+H*(.02+R()*.12),18+R()*12,Rd(.25));g.restore()}
+ if(has("城|寺|山門|塔|殿|屋|室|門")){const cx=W*(.25+R()*.5);roof(cx,horizon+H*.14,1.1,.75);if(has("塔"))for(let k=1;k<4;k++)roof(cx,horizon+H*.14-k*13,1.1-k*.2,.7)}
+ if(has("雨"))for(let i=0;i<70;i++){const x=R()*W*1.1,y=R()*H*.8;g.strokeStyle=I(.12);g.lineWidth=.7;g.beginPath();g.moveTo(x,y);g.lineTo(x-6,y+22);g.stroke()}
+ if(has("蓮|池")){for(let i=0;i<4;i++){const lx=W*(.12+R()*.76),ly=H*(.74+R()*.14);g.save();g.filter="blur(1.5px)";g.fillStyle=I(.5+R()*.3);g.beginPath();g.ellipse(lx,ly,28+R()*20,8+R()*5,(R()-.5)*.3,0,7);g.fill();g.restore()}
+  const fx=W*(.45+R()*.2),fy=H*.6;brush(curve(fx,H*.86,H*.26,-Math.PI/2,.12,8),1.2,.75);
+  for(let k=-2;k<=2;k++){g.save();g.translate(fx,fy);g.rotate(k*.38);g.fillStyle=P(1);g.beginPath();g.ellipse(0,-14,6,15,0,0,7);g.fill();g.strokeStyle=I(.55);g.lineWidth=.8;g.stroke();g.restore()}}
+ if(has("舟|船|渡")){const bx=W*(.3+R()*.4),by=H*.78;g.fillStyle=I(.85);g.beginPath();g.moveTo(bx-30,by);g.quadraticCurveTo(bx,by+10,bx+32,by-3);g.quadraticCurveTo(bx,by+4,bx-30,by);g.fill();figure(bx+4,by-2,.9,true);water(by+6,5)}
+ /* 近景：一側濃墨坡石與點苔 */
+ if(!has("海|河|舟|船|蓮|池")){const left=R()<.5,x0=left?-10:W+10,dir=left?1:-1,top=H*(.74+R()*.06),w=W*(.42+R()*.18);
+  g.save();g.filter="blur(.8px)";const gr=g.createLinearGradient(0,top,0,H);gr.addColorStop(0,I(.62));gr.addColorStop(1,I(.12));g.fillStyle=gr;g.beginPath();g.moveTo(x0,H);
+  g.lineTo(x0,top);for(let i=1;i<=10;i++){const t=i/10;g.lineTo(x0+dir*w*t,top+(H-top)*Math.pow(t,1.6)+(R()-.5)*6)}g.closePath();g.fill();g.restore();
+  brush(Array.from({length:9},(_,i)=>[x0+dir*w*i/8,top+(H-top)*Math.pow(i/8,1.6)-1]),1.3,.8);
+  for(let k=0;k<22;k++){const t=R()*.8;dot(x0+dir*w*t,top+(H-top)*Math.pow(t,1.6)-1-R()*3,.8+R()*1.6,I(.85))}
+  if(has("松|樹|林|竹")||R()<.55)pine(x0+dir*w*(.18+R()*.2),top+4,.9+R()*.3)}
+ else if(has("松|樹|林|竹"))pine(W*(.08+R()*.18),H*.96,1.1+R()*.3);
+ if(has("燈|燭|火光")){const lx=W*(.5+R()*.2),ly=H*.72;g.save();g.filter="blur(12px)";dot(lx,ly,26,Rd(.35));g.restore();dot(lx,ly,3.5,Rd(.9));brush([[lx-8,ly+8],[lx+8,ly+8]],1.6,.8)}
+ if(has("珠|寶")){const px=W*(.5+R()*.2),py=H*.66;g.save();g.filter="blur(8px)";dot(px,py,20,Rd(.22));g.restore();dot(px,py,6,P(1));g.strokeStyle=I(.7);g.lineWidth=1;g.beginPath();g.arc(px,py,6,0,7);g.stroke()}
+ if(has("路|徑|旅|行|走|來"))brush(curve(W*.2,H*1.02,H*.6,-1.1,.5,14),.9,.5);
+ if(has("人|坐|僧|者|子|旅|行"))figure(W*(.3+R()*.4),H*(.78+R()*.08),1.1,has("坐|靜"));
+ /* 落款印章 */
+ 
+}
+
+/* ---------- 畫面 ---------- */
+const $=id=>document.getElementById(id),card=$("card");
+const now=new Date(),inYear=now.getFullYear()===2027,base=inYear?new Date(2027,now.getMonth(),now.getDate()):new Date(2027,0,1),MAXOFF=Math.round((Date.UTC(2027,11,31)-Date.UTC(2027,base.getMonth(),base.getDate()))/864e5),MINOFF=-Math.round((Date.UTC(2027,base.getMonth(),base.getDate())-Date.UTC(2027,0,1))/864e5);
+const go=v=>{off=Math.max(MINOFF,Math.min(MAXOFF,v));render()};
+const fit=()=>{const p=$("st"),b=p.parentElement,W=b.clientWidth-36,H=b.clientHeight-22,n=+p.dataset.n||1,m=+p.dataset.m||1;
+ if(!W||!H)return;p.style.fontSize=Math.max(14,Math.min(23,W/(n*1.9),H/(m*1.2)))+"px"};
+let cur=null;const draw=()=>{if(cur)paint($("cv"),cur.scene||cur.text,cur.text)};
+let off=0,SC={sun:"晨曦照山，一人靜坐",mountain:"遠山雲霧，松下靜坐",path:"山路蜿蜒，旅人獨行",lamp:"山寺一盞燈",moon:"夜月照山，松影",fire:"火宅",lotus:"池中蓮花",rain:"雲起雨落，草木",city:"雲霧中的城",pearl:"一人衣中寶珠",boat:"河上一舟渡人"},S=FALLBACK.map(x=>({text:x.t,chapter:x.s,plain:x.p,scene:SC[x.a]||""})),byDate={},src="內建 26 則";
+const E0=Date.UTC(2027,0,1);
+function pick(y,m,d){const k=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;if(byDate[k])return byDate[k];
+ const n=Math.round((Date.UTC(y,m,d)-E0)/864e5);return S[((n%S.length)+S.length)%S.length]}
+function render(){
+ const D=new Date(base.getFullYear(),base.getMonth(),base.getDate()+off),y=D.getFullYear(),m=D.getMonth(),d=D.getDate();
+ const s=pick(y,m,d);
+ $("ym").textContent=`${y} 年 ${m+1} 月`;$("dd").textContent=d;$("wk").textContent="星期"+WK[D.getDay()];
+ const L=lunar(y,m,d);$("yn").textContent=L?`${L.gz}年・${L.zd}`:"";
+ $("lu").textContent=L?`農曆 ${L.mo}${L.day}`:"農曆（此瀏覽器不支援）";
+ const T=termInfo(y,m,d);$("tm").innerHTML=T.today?`<i>${T.today}</i><small>今日交節</small>`:`<i>${T.prev}</i><small>第 ${T.k+1} 天・${T.next}還有 ${T.n} 天</small>`;
+ const esc=v=>v.replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");const ph=s.text.match(/[^，。；：？！、]+[，。；：？！、]*/g)||[s.text];$("st").innerHTML=ph.map(esc).join("<br>");$("st").dataset.n=ph.length;$("st").dataset.m=Math.max(...ph.map(p=>p.length));fit();$("sr").textContent="《妙法蓮華經・"+s.chapter+"》";
+ $("bh").textContent="白話・"+s.chapter;$("bp").textContent=s.plain;$("rp").textContent=s.reflect||"";$("rf").hidden=!s.reflect;cur=s;$("cap").textContent=s.scene||"";$("cap").hidden=!s.scene;draw();
+ const doy=Math.round((Date.UTC(y,m,d)-E0)/864e5)+1;$("hd").textContent=(inYear&&off===0?"今天・":"")+`第 ${doy} / 365 天`;$("td").disabled=off===0;$("pv").disabled=off<=MINOFF;$("nx").disabled=off>=MAXOFF;
+ card.classList.remove("flip");card.setAttribute("aria-pressed","false");
+}
+function flip(){const f=card.classList.toggle("flip");card.setAttribute("aria-pressed",f)}
+const grain=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="n"><feTurbulence baseFrequency=".9" numOctaves="2"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .35 0 0 0 .08 0"/></filter><rect width="160" height="160" filter="url(#n)"/></svg>')}")`;
+document.documentElement.style.setProperty("--grain",grain);
+card.addEventListener("click",flip);
+card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip()}});
+$("pv").onclick=()=>go(off-1);$("nx").onclick=()=>go(off+1);$("td").onclick=()=>go(0);$("td").textContent=inYear?"回到今天":"回到 1 月 1 日";
+document.addEventListener("keydown",e=>{if(e.target.tagName==="BUTTON")return;if(e.key==="ArrowLeft")go(off-1);else if(e.key==="ArrowRight")go(off+1)});
+let sx=null;card.addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});
+card.addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>60){e.preventDefault();go(off+(dx<0?1:-1))}});
+new ResizeObserver(draw).observe($("cv"));new ResizeObserver(fit).observe($("st").parentElement);if(document.fonts)document.fonts.ready.then(draw);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+render();
+fetch("data.json").then(r=>r.ok?r.json():Promise.reject()).then(j=>{const L=(Array.isArray(j)?j:j.entries||[]).filter(x=>x&&x.text);if(!L.length)return;
+ S=L.map(x=>({text:String(x.text),chapter:String(x.chapter||""),plain:String(x.plain||""),scene:String(x.ink_scene||""),reflect:String(x.reflect||x.reflection||"")}));
+ byDate={};L.forEach((x,i)=>{if(x.date)byDate[x.date]=S[i]});$("cnt").textContent=`收錄 ${S.length} 則，2027/1/1 至 12/31 每日一則。`;render()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
