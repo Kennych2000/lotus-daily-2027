@@ -89,7 +89,7 @@ nav button[disabled]{opacity:.45;cursor:default}
  <button id="td">回到今天</button>
  <button id="nx" aria-label="後一天">›</button>
 </nav>
-<p class="note">原型說明：經文採鳩摩羅什譯本。<span id="cnt">使用內建備份經文。</span>農曆依瀏覽器內建曆法，節氣以東八區（台灣時間）計算。插畫依每日畫面描述以程式即時繪製水墨畫。</p>
+<p class="note">操作方式：輕觸卡片翻面，查看白話釋義、自我覺察小語與水墨插畫；再點一次翻回正面。按「‹」「›」或在卡片上左右滑動切換前後一天（電腦可用鍵盤 ← →），按中間的「回到今天」回到當天的卡片（2027 年以前為「回到 1 月 1 日」）。</p>
 
 <script>
 {
@@ -243,7 +243,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);new M
 render();
 fetch("data.json").then(r=>r.ok?r.json():Promise.reject()).then(j=>{const L=(Array.isArray(j)?j:j.entries||[]).filter(x=>x&&x.text);if(!L.length)return;
  S=L.map(x=>({text:String(x.text),chapter:String(x.chapter||""),plain:String(x.plain||""),scene:String(x.ink_scene||""),reflect:String(x.reflect||x.reflection||"")}));
- byDate={};L.forEach((x,i)=>{if(x.date)byDate[x.date]=S[i]});$("cnt").textContent=`收錄 ${S.length} 則，2027/1/1 至 12/31 每日一則。`;render()}).catch(()=>{});
+ byDate={};L.forEach((x,i)=>{if(x.date)byDate[x.date]=S[i]});render()}).catch(()=>{});
 }
 </script>
 </body>
